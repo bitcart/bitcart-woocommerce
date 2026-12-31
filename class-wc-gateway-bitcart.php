@@ -916,8 +916,8 @@ function woocommerce_bitcart_init()
         if ($file == $this_plugin) {
             $settings_link =
             '<a href="' .
-            get_bloginfo('wpurl') .
-                '/wp-admin/admin.php?page=wc-settings&tab=checkout&section=wc_gateway_bitcart">Settings</a>';
+                admin_url('admin.php?page=wc-settings&tab=checkout&section=wc_gateway_bitcart') .
+                '">Settings</a>';
             $logs_link =
             '<a href="' .
                 add_query_arg('source', 'bitcart', \Automattic\WooCommerce\Utilities\LoggingUtil::get_logs_tab_url()) .
