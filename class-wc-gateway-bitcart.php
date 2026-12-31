@@ -78,9 +78,9 @@ function woocommerce_bitcart_init()
                 ' and server is PHP v' .
                 $this->debug_php_version
             );
-            $this->log('    [Info] $this->api_url        = ' . $this->api_url);
-            $this->log('    [Info] $this->store_id        = ' . $this->store_id);
-            $this->log('    [Info] $this->admin_url        = ' . $this->admin_url);
+            $this->log('    $this->api_url        = ' . $this->api_url);
+            $this->log('    $this->store_id        = ' . $this->store_id);
+            $this->log('    $this->admin_url        = ' . $this->admin_url);
             // Actions
             add_action(
                 'woocommerce_update_options_payment_gateways_' . $this->id,
@@ -90,15 +90,15 @@ function woocommerce_bitcart_init()
             // Valid for use and IPN Callback
             if ($this->enabled === 'yes') {
                 if ($this->is_valid_for_use()) {
-                    $this->log('    [Info] The plugin is valid to use.');
+                    $this->log('    The plugin is valid to use.');
                     add_action('woocommerce_api_wc_gateway_bitcart', array(
                         $this,
                         'ipn_callback',
                     ));
                 }else {
                     $this->enabled = 'no';
-                    $this->log('    [Info] The plugin is NOT valid for use!');
-                    $this->log('    [Info] Please set the API URL, Store ID and Admin URL.');
+                    $this->log('    The plugin is NOT valid for use!');
+                    $this->log('    Please set the API URL, Store ID and Admin URL.');
                 }
             }
 
@@ -134,7 +134,7 @@ function woocommerce_bitcart_init()
             ) {
                 return false;
             }
-            $this->log('    [Info] Plugin is valid for use.');
+            $this->log('    Plugin is valid for use.');
 
             return true;
         }
@@ -144,14 +144,8 @@ function woocommerce_bitcart_init()
          */
         public function init_form_fields()
         {
-            $this->log('    [Info] Entered init_form_fields()...');
-            $log_file =
-            'bitcart-' . sanitize_file_name(wp_hash('bitcart')) . '-log';
-            $logs_href =
-                get_bloginfo('wpurl') .
-                '/wp-admin/admin.php?page=wc-status&tab=logs&log_file=' .
-                $log_file;
-
+            $this->log('    Entered init_form_fields()...');
+            $logs_href = add_query_arg('source', 'bitcart', \Automattic\WooCommerce\Utilities\LoggingUtil::get_logs_tab_url());
             $this->form_fields = array(
                 'enabled' => array(
 					'title' => __('Enable/Disable', 'bitcart'),
@@ -218,12 +212,9 @@ function woocommerce_bitcart_init()
                         $logs_href
                     ),
                     'default' => 'no',
-                    'description' => sprintf(
-                        __(
-                            'Log Bitcart events, such as IPN requests, inside <code>%s</code>',
-                            'bitcart'
-                        ),
-                        wc_get_log_file_path('bitcart')
+                    'description' => __(
+                        'Log Bitcart events, such as IPN requests, using WooCommerce logs (source: bitcart). View them in WooCommerce &rarr; Status &rarr; Logs.',
+                        'bitcart'
                     ),
                     'desc_tip' => true,
                 ),
@@ -264,10 +255,10 @@ function woocommerce_bitcart_init()
             );
 
             $this->log(
-                '    [Info] Initialized form fields: ' .
+                '    Initialized form fields: ' .
                 var_export($this->form_fields, true)
             );
-            $this->log('    [Info] Leaving init_form_fields()...');
+            $this->log('    Leaving init_form_fields()...');
         }
 
         /**
@@ -312,7 +303,7 @@ function woocommerce_bitcart_init()
         public function thankyou_page($order_id)
         {
             $this->log(
-                '    [Info] Entered thankyou_page with order_id =  ' . $order_id
+                '    Entered thankyou_page with order_id =  ' . $order_id
             );
 
             // Remove cart
@@ -321,7 +312,7 @@ function woocommerce_bitcart_init()
             // Intentionally blank.
 
             $this->log(
-                '    [Info] Leaving thankyou_page with order_id =  ' . $order_id
+                '    Leaving thankyou_page with order_id =  ' . $order_id
             );
         }
 
@@ -355,10 +346,10 @@ function woocommerce_bitcart_init()
                 $options['method'] = 'POST';
                 $options['body'] = json_encode($fields);
             }
-            $this->log('    [Info] Sending request to ' . $url);
+            $this->log('    Sending request to ' . $url);
             $response = wp_remote_request($url, $options);
             $this->log(
-                '    [Info] Status code: ' . wp_remote_retrieve_response_code($response)
+                '    Status code: ' . wp_remote_retrieve_response_code($response)
             );
             return wp_remote_retrieve_body($response);
         }
@@ -373,7 +364,7 @@ function woocommerce_bitcart_init()
         public function get_invoice_url($invoice_id)
         {
             $this->log(
-                '    [Info] Invoice url: ' .
+                '    Invoice url: ' .
                 sprintf("%s/%s", $this->admin_url, 'i/' . $invoice_id)
             );
             return sprintf("%s/%s", $this->admin_url, 'i/' . $invoice_id);
@@ -382,11 +373,12 @@ function woocommerce_bitcart_init()
         function perform_checks()
         {
             $url = $this->api_url;
-            $this->log('    [Info] Set url to ' . sprintf('%s/%s', $url, 'invoices'));
+            $this->log('    Set url to ' . sprintf('%s/%s', $url, 'invoices'));
 
             if (true === empty($this->store_id)) {
                 $this->log(
-                    '    [Error] The Bitcart payment plugin was called to process a payment but could not set this->store_id. The empty() check failed!'
+                    '    The Bitcart payment plugin was called to process a payment but could not set this->store_id. The empty() check failed!',
+                    'error'
                 );
                 throw new \Exception(
                     ' The Bitcart payment plugin was called to process a payment but could not set this->store_id. The empty() check failed!'
@@ -394,7 +386,8 @@ function woocommerce_bitcart_init()
             }
             if (true === empty($this->admin_url)) {
                 $this->log(
-                    '    [Error] The Bitcart payment plugin was called to process a payment but could not set this->admin_url. The empty() check failed!'
+                    '    The Bitcart payment plugin was called to process a payment but could not set this->admin_url. The empty() check failed!',
+                    'error'
                 );
                 throw new \Exception(
                     ' The Bitcart payment plugin was called to process a payment but could not set this->admin_url. The empty() check failed!'
@@ -412,14 +405,15 @@ function woocommerce_bitcart_init()
         public function process_payment($order_id)
         {
             $this->log(
-                '    [Info] Entered process_payment() with order_id = ' .
+                '    Entered process_payment() with order_id = ' .
                 $order_id .
                 '...'
             );
 
             if (true === empty($order_id)) {
                 $this->log(
-                    '    [Error] The Bitcart payment plugin was called to process a payment but the order_id was missing.'
+                    '    The Bitcart payment plugin was called to process a payment but the order_id was missing.',
+                    'error'
                 );
                 throw new \Exception(
                     'The Bitcart payment plugin was called to process a payment but the order_id was missing. Cannot continue!'
@@ -430,8 +424,9 @@ function woocommerce_bitcart_init()
 
             if (false === $order) {
                 $this->log(
-                    '    [Error] The Bitcart payment plugin was called to process a payment but could not retrieve the order details for order_id ' .
-                    $order_id
+                    '    The Bitcart payment plugin was called to process a payment but could not retrieve the order details for order_id ' .
+                    $order_id,
+                    'error'
                 );
                 throw new \Exception(
                     'The Bitcart payment plugin was called to process a payment but could not retrieve the order details for order_id ' .
@@ -445,17 +440,17 @@ function woocommerce_bitcart_init()
                 WC()->api_request_url('WC_Gateway_Bitcart')
             );
             $this->log(
-                '    [Info] Generating payment form for order ' .
+                '    Generating payment form for order ' .
                 $order->get_order_number() .
                 '. Notify URL: ' .
                 $notification_url
             );
 
-            $this->log('    [Info] Changed order status result');
+            $this->log('    Changed order status result');
             $thanks_link = $this->get_return_url($order);
 
             $this->log(
-                '    [Info] The variable thanks_link = ' . $thanks_link . '...'
+                '    The variable thanks_link = ' . $thanks_link . '...'
             );
 
             // Redirect URL & Notification URL
@@ -483,11 +478,11 @@ function woocommerce_bitcart_init()
             }
 
             $this->log(
-                '    [Info] The variable redirect_url = ' . $redirect_url . '...'
+                '    The variable redirect_url = ' . $redirect_url . '...'
             );
 
             $this->log(
-                '    [Info] Notification URL is now set to: ' .
+                '    Notification URL is now set to: ' .
                 $notification_url .
                 '...'
             );
@@ -496,7 +491,7 @@ function woocommerce_bitcart_init()
             $currency_code = get_woocommerce_currency();
 
             $this->log(
-                '    [Info] The variable currency_code = ' . $currency_code . '...'
+                '    The variable currency_code = ' . $currency_code . '...'
             );
 
             $url = $this->perform_checks();
@@ -505,9 +500,9 @@ function woocommerce_bitcart_init()
 
             if ($redirect) {
                 $this->log(
-                    '    [Info] Existing Bitcart invoice has already been created, redirecting to it...'
+                    '    Existing Bitcart invoice has already been created, redirecting to it...'
                 );
-                $this->log('    [Info] Leaving process_payment()...');
+                $this->log('    Leaving process_payment()...');
                 return array(
                     'result' => 'success',
                     'redirect' => $redirect,
@@ -515,7 +510,7 @@ function woocommerce_bitcart_init()
             }
 
             $this->log(
-                '    [Info] Key and token empty checks passed.  Parameters in client set accordingly...'
+                '    Key and token empty checks passed.  Parameters in client set accordingly...'
             );
             $order_total = $order->calculate_totals();
             $order_number = $order->get_order_number();
@@ -529,7 +524,7 @@ function woocommerce_bitcart_init()
             );
             try {
                 $this->log(
-                    '    [Info] Attempting to generate invoice for ' .
+                    '    Attempting to generate invoice for ' .
                     $order->get_order_number() .
                     '...'
                 );
@@ -541,21 +536,23 @@ function woocommerce_bitcart_init()
 
                 if (false === isset($invoice) || true === empty($invoice)) {
                     $this->log(
-                        '    [Error] The Bitcart payment plugin was called to process a payment but could not instantiate an invoice object.'
+                        '    The Bitcart payment plugin was called to process a payment but could not instantiate an invoice object.',
+                        'error'
                     );
                     throw new \Exception(
                         'The Bitcart payment plugin was called to process a payment but could not instantiate an invoice object. Cannot continue!'
                     );
                 } else {
-                    $this->log('    [Info] Call to generate invoice was successful.');
+                    $this->log('    Call to generate invoice was successful.');
                 }
             } catch (\Exception $e) {
                 $this->log(
-                    '    [Error] Error generating invoice for ' .
+                    '    Error generating invoice for ' .
                     $order->get_order_number() .
                     ', "' .
                     $e->getMessage() .
-                    '"'
+                    '"',
+                    'error'
                 );
                 error_log($e->getMessage());
 
@@ -572,9 +569,9 @@ function woocommerce_bitcart_init()
             $redirect = $this->get_bitcart_redirect($order_id);
             if ($redirect) {
                 $this->log(
-                    '    [Info] Existing Bitcart invoice has already been created, redirecting to it...'
+                    '    Existing Bitcart invoice has already been created, redirecting to it...'
                 );
-                $this->log('    [Info] Leaving process_payment()...');
+                $this->log('    Leaving process_payment()...');
                 return array(
                     'result' => 'success',
                     'redirect' => $redirect,
@@ -595,8 +592,8 @@ function woocommerce_bitcart_init()
                 $order->reduce_order_stock();
             }
 
-            $this->log('    [Info] Bitcart invoice assigned ' . $responseData->id);
-            $this->log('    [Info] Leaving process_payment()...');
+            $this->log('    Bitcart invoice assigned ' . $responseData->id);
+            $this->log('    Leaving process_payment()...');
 
             // Redirect the customer to the Bitcart invoice
             return array(
@@ -607,12 +604,12 @@ function woocommerce_bitcart_init()
 
         public function ipn_callback()
         {
-            $this->log('    [Info] Entered ipn_callback()...');
+            $this->log('    Entered ipn_callback()...');
             // Retrieve the Invoice ID and Network URL from the supposed IPN data
             $post = file_get_contents("php://input");
 
             if (true === empty($post)) {
-                $this->log('    [Error] No post data sent to IPN handler!');
+                $this->log('    No post data sent to IPN handler!', 'error');
                 error_log(
                     '[Error] Bitcart plugin received empty POST data for an IPN message.'
                 );
@@ -620,7 +617,7 @@ function woocommerce_bitcart_init()
                 wp_die('No post data');
             } else {
                 $this->log(
-                    '    [Info] The post data sent to IPN handler is present...'
+                    '    The post data sent to IPN handler is present...'
                 );
             }
 
@@ -628,7 +625,8 @@ function woocommerce_bitcart_init()
 
             if (true === empty($json)) {
                 $this->log(
-                    '    [Error] Invalid JSON payload sent to IPN handler: ' . $post
+                    '   Invalid JSON payload sent to IPN handler: ' . $post,
+                    'error'
                 );
                 error_log(
                     '[Error] Bitcart plugin received an invalid JSON payload sent to IPN handler: ' .
@@ -637,13 +635,14 @@ function woocommerce_bitcart_init()
 
                 wp_die('Invalid JSON');
             } else {
-                $this->log('    [Info] The post data was decoded into JSON...');
+                $this->log('    The post data was decoded into JSON...');
             }
 
             if (false === array_key_exists('id', $json)) {
                 $this->log(
-                    '    [Error] No invoice ID present in JSON payload: ' .
-                    var_export($json, true)
+                    '    No invoice ID present in JSON payload: ' .
+                    var_export($json, true),
+                    'error'
                 );
                 error_log(
                     '[Error] Bitcart plugin did not receive an invoice ID present in JSON payload: ' .
@@ -652,13 +651,14 @@ function woocommerce_bitcart_init()
 
                 wp_die('No Invoice ID');
             } else {
-                $this->log('    [Info] Invoice ID present in JSON payload...');
+                $this->log('    Invoice ID present in JSON payload...');
             }
 
             if (false === array_key_exists('status', $json)) {
                 $this->log(
-                    '    [Error] No invoice status present in JSON payload: ' .
-                    var_export($json, true)
+                    '    No invoice status present in JSON payload: ' .
+                    var_export($json, true),
+                    'error'
                 );
                 error_log(
                     '[Error] Bitcart plugin did not receive an invoice status present in JSON payload: ' .
@@ -667,13 +667,13 @@ function woocommerce_bitcart_init()
 
                 wp_die('No Invoice status');
             } else {
-                $this->log('    [Info] Invoice Status present in JSON payload...');
+                $this->log('    Invoice Status present in JSON payload...');
             }
 
             $url = $this->perform_checks();
 
             $this->log(
-                '    [Info] Key and token empty checks passed.  Parameters in client set accordingly...'
+                '    Key and token empty checks passed.  Parameters in client set accordingly...'
             );
 
             // Fetch the invoice to update the order
@@ -681,15 +681,15 @@ function woocommerce_bitcart_init()
                 $invoice = json_decode($this->get_invoice($json['id']));
 
                 if (true === isset($invoice) && false === empty($invoice)) {
-                    $this->log('    [Info] The IPN check appears to be valid.');
+                    $this->log('    The IPN check appears to be valid.');
                 } else {
-                    $this->log('    [Error] The IPN check did not pass!');
+                    $this->log('    The IPN check did not pass!', 'error');
                     wp_die('Invalid IPN');
                 }
             } catch (\Exception $e) {
                 $error_string = 'IPN Check: Can\'t find invoice ' . $json['id'];
-                $this->log("    [Error] $error_string");
-                $this->log("    [Error] " . $e->getMessage());
+                $this->log("    $error_string", 'error');
+                $this->log("    " . $e->getMessage(), 'error');
 
                 wp_die($e->getMessage());
             }
@@ -698,13 +698,14 @@ function woocommerce_bitcart_init()
 
             if (false === isset($order_id) && true === empty($order_id)) {
                 $this->log(
-                    '    [Error] The Bitcart payment plugin was called to process an IPN message but could not obtain the order ID from the invoice.'
+                    '    The Bitcart payment plugin was called to process an IPN message but could not obtain the order ID from the invoice.',
+                    'error'
                 );
                 throw new \Exception(
                     'The Bitcart payment plugin was called to process an IPN message but could not obtain the order ID from the invoice. Cannot continue!'
                 );
             } else {
-                $this->log('    [Info] Order ID is: ' . $order_id);
+                $this->log('    Order ID is: ' . $order_id);
             }
 
             //this is for the basic and advanced woocommerce order numbering plugins
@@ -718,9 +719,10 @@ function woocommerce_bitcart_init()
 
             if (false === $order) {
                 $this->log(
-                    '    [Error] The Bitcart payment plugin was called to process an IPN message but could not retrieve the order details for order_id: "' .
+                    '    The Bitcart payment plugin was called to process an IPN message but could not retrieve the order details for order_id: "' .
                     $order_id .
-                    '". If you use an alternative order numbering system, please see class-wc-gateway-bitcart.php to apply a search filter.'
+                    '". If you use an alternative order numbering system, please see class-wc-gateway-bitcart.php to apply a search filter.',
+                    'error'
                 );
                 throw new \Exception(
                     'The Bitcart payment plugin was called to process an IPN message but could not retrieve the order details for order_id ' .
@@ -728,12 +730,12 @@ function woocommerce_bitcart_init()
                     '. Cannot continue!'
                 );
             } else {
-                $this->log('    [Info] Order details retrieved successfully...');
+                $this->log('    Order details retrieved successfully...');
             }
 
             if (!$this->is_bitcart_payment_method($order)) {
-                $this->log('    [Info] Not using bitcart payment method...');
-                $this->log('    [Info] Leaving ipn_callback()...');
+                $this->log('    Not using bitcart payment method...');
+                $this->log('    Leaving ipn_callback()...');
                 return;
             }
 
@@ -748,19 +750,20 @@ function woocommerce_bitcart_init()
                 true === empty($expected_invoiceId)
             ) {
                 $this->log(
-                    '    [Info] Receiving IPN for an order which has no expected invoice ID, ignoring the IPN...'
+                    '    Receiving IPN for an order which has no expected invoice ID, ignoring the IPN...'
                 );
                 return;
             }
 
             if ($expected_invoiceId !== $json['id']) {
                 $this->log(
-                    '    [Error] Received IPN for order ' .
+                    '    Received IPN for order ' .
                     $order_id .
                     ' with Bitcart invoice id ' .
                     $json['id'] .
                     ' while expected Bitcart invoice is ' .
-                    $expected_invoiceId
+                    $expected_invoiceId,
+                    'error'
                 );
                 throw new \Exception(
                     'Received IPN for order ' .
@@ -776,14 +779,15 @@ function woocommerce_bitcart_init()
 
             if (false === isset($current_status) || true === empty($current_status)) {
                 $this->log(
-                    '    [Error] The Bitcart payment plugin was called to process an IPN message but could not obtain the current status from the order.'
+                    '    The Bitcart payment plugin was called to process an IPN message but could not obtain the current status from the order.',
+                    'error'
                 );
                 throw new \Exception(
                     'The Bitcart payment plugin was called to process an IPN message but could not obtain the current status from the order. Cannot continue!'
                 );
             } else {
                 $this->log(
-                    '    [Info] The current order status for this order is ' .
+                    '    The current order status for this order is ' .
                     $current_status
                 );
             }
@@ -792,21 +796,22 @@ function woocommerce_bitcart_init()
 
             if (false === isset($checkStatus) && true === empty($checkStatus)) {
                 $this->log(
-                    '    [Error] The Bitcart payment plugin was called to process an IPN message but could not obtain the current status from the invoice.'
+                    '    The Bitcart payment plugin was called to process an IPN message but could not obtain the current status from the invoice.',
+                    'error'
                 );
                 throw new \Exception(
                     'The Bitcart payment plugin was called to process an IPN message but could not obtain the current status from the invoice. Cannot continue!'
                 );
             } else {
                 $this->log(
-                    '    [Info] The current status for this invoice is ' . $checkStatus
+                    '    The current status for this invoice is ' . $checkStatus
                 );
             }
 
             switch ($checkStatus) {
                 case 'complete':
                     $this->log(
-                        '    [Info] This order has not been updated yet so setting complete status...'
+                        '    This order has not been updated yet so setting complete status...'
                     );
 
                     $order->payment_complete();
@@ -824,7 +829,7 @@ function woocommerce_bitcart_init()
                 // problem occurred.
                 case 'invalid':
                     $this->log(
-                        '    [Info] This order has a problem so setting "invalid" status...'
+                        '    This order has a problem so setting "invalid" status...'
                     );
                     $order->update_status(
                         'wc-failed',
@@ -839,12 +844,12 @@ function woocommerce_bitcart_init()
                     // if the order is completed manually, do not change the status
                     if ($current_status === 'completed') {
                         $this->log(
-                            '    [Info] The order is already completed manually, skipping the cancellation...'
+                            '    The order is already completed manually, skipping the cancellation...'
                         );
                         break;
                     }
 
-                    $this->log('    [Info] The invoice is in the "expired" status...');
+                    $this->log('    The invoice is in the "expired" status...');
                     $order->update_status(
                         'wc-cancelled',
                         __(
@@ -858,22 +863,22 @@ function woocommerce_bitcart_init()
                 // There was an unknown message received.
                 default:
                     $this->log(
-                        '    [Info] IPN response is an unknown message type. See error message below:'
+                        '    IPN response is an unknown message type. See error message below:'
                     );
                     $error_string = 'Unhandled invoice status: ' . $invoice->getStatus();
-                    $this->log("    [Warning] $error_string");
+                    $this->log("    $error_string", 'warning');
             }
-            $this->log('    [Info] Leaving ipn_callback()...');
+            $this->log('    Leaving ipn_callback()...');
         }
 
-        public function log($message)
+        public function log($message, $level = 'info')
         {
             if (true === isset($this->debug) && 'yes' == $this->debug) {
                 if (false === isset($this->logger) || true === empty($this->logger)) {
-                    $this->logger = new WC_Logger();
+                    $this->logger = wc_get_logger();
                 }
 
-                $this->logger->add('bitcart', $message);
+                $this->logger->log($level, $message, array('source' => 'bitcart'));
             }
         }
     }
@@ -892,8 +897,7 @@ function woocommerce_bitcart_init()
     if (!function_exists('bitcart_log')) {
         function bitcart_log($message)
         {
-            $logger = new WC_Logger();
-            $logger->add('bitcart', $message);
+            wc_get_logger()->info($message, array('source' => 'bitcart'));
         }
     }
     /**
@@ -910,17 +914,13 @@ function woocommerce_bitcart_init()
         }
 
         if ($file == $this_plugin) {
-            $log_file =
-            'bitcart-' . sanitize_file_name(wp_hash('bitcart')) . '-log';
             $settings_link =
             '<a href="' .
             get_bloginfo('wpurl') .
                 '/wp-admin/admin.php?page=wc-settings&tab=checkout&section=wc_gateway_bitcart">Settings</a>';
             $logs_link =
             '<a href="' .
-            get_bloginfo('wpurl') .
-                '/wp-admin/admin.php?page=wc-status&tab=logs&log_file=' .
-                $log_file .
+                add_query_arg('source', 'bitcart', \Automattic\WooCommerce\Utilities\LoggingUtil::get_logs_tab_url()) .
                 '">Logs</a>';
             array_unshift($links, $settings_link, $logs_link);
         }
