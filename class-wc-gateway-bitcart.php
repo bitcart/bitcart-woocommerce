@@ -25,6 +25,33 @@ define("BITCART_VERSION", "1.0.6");
 add_action('plugins_loaded', 'woocommerce_bitcart_init', 0);
 register_activation_hook(__FILE__, 'woocommerce_bitcart_activate');
 
+// Declare compatibility with WooCommerce Blocks Checkout
+add_action('before_woocommerce_init', function () {
+    if (class_exists('\Automattic\WooCommerce\Utilities\FeaturesUtil')) {
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
+            'cart_checkout_blocks',
+            __FILE__,
+            true
+        );
+    }
+});
+
+// Register Bitcart payment method support for WooCommerce Blocks Checkout
+add_action('woocommerce_blocks_loaded', 'woocommerce_bitcart_blocks_support');
+
+function woocommerce_bitcart_blocks_support()
+{
+    if (class_exists('Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType')) {
+        require_once plugin_dir_path(__FILE__) . 'includes/class-wc-gateway-bitcart-blocks-support.php';
+        add_action(
+            'woocommerce_blocks_payment_method_type_registration',
+            function (Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry $payment_method_registry) {
+                $payment_method_registry->register(new WC_Gateway_Bitcart_Blocks_Support());
+            }
+        );
+    }
+}
+
 function woocommerce_bitcart_init()
 {
     if (true === class_exists('WC_Gateway_Bitcart')) {
