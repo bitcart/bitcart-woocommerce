@@ -865,7 +865,7 @@ function woocommerce_bitcart_init()
                     $this->log(
                         '    IPN response is an unknown message type. See error message below:'
                     );
-                    $error_string = 'Unhandled invoice status: ' . $invoice->getStatus();
+                    $error_string = 'Unhandled invoice status: ' . $invoice->status;
                     $this->log("    $error_string", 'warning');
             }
             $this->log('    Leaving ipn_callback()...');
